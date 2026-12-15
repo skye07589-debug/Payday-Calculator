@@ -1,30 +1,55 @@
 # Payday Calculator
 
-A browser-based calculator for estimating Philippine BPO take-home pay on every-other-Friday paydays.
+Estimate your take-home pay for each payday. Free, no sign-up, no server. Everything runs in your browser and what you type is saved only on your own device. It is an estimate: your payslip is the final word.
 
-## Features
+## How to use it
 
-- Estimates gross pay, deductions and take-home pay.
-- Tracks hours, overtime, night differential, allowances, holidays and salary-loan deductions.
-- Shows the next eight paydays.
-- Imports supported payslip PDFs. The PDF is read in your browser, and you review the extracted figures before saving.
-- Saves calculator entries in your browser storage. There is no app account or operator-side payroll database.
+1. **Settings** (do this once): monthly basic pay (the hourly rate fills in), allowances, overtime %, night differential %, salary loan and its first and last deduction dates, and the date your payday pattern starts.
+2. **Hours**: use the arrows at the top to pick a payday, then enter your regular hours (or shift start and end), night diff hours, overtime hours, PTO hours, days worked, bonus and any one-off deduction.
+3. **Pay**: see the payslip breakdown (earnings, deductions, take-home), a chart of your next paydays, and your 13th month pay estimate.
 
-## Using it
+## Holiday and rest day hours
 
-Open the website and enter your basic pay and allowances under Pay settings. Your entries stay in browser storage on your device. The app does not send your salary entries or imported PDF files to the operator.
+Type only the hours you worked on each kind of day: rest day, regular holiday, special holiday, rest day + regular holiday, rest day + special holiday. The rate is automatic.
 
-The website loads Google Fonts from Google. When you import a PDF, it loads the PDF.js library from cdnjs. The website is hosted by GitHub Pages, which receives ordinary website requests. See the [Privacy Policy](privacy.html) for details.
+| Day type | First 8 hrs | Past 8 hrs |
+|---|---|---|
+| Rest day | 130% | 169% |
+| Regular holiday | 200% | 260% |
+| Special holiday | 130% | 169% |
+| Rest day + regular holiday | 260% | 338% |
+| Rest day + special holiday | 150% | 195% |
 
-## Install it like an app
+- Worked more than one day of the same type? Tap **+ day** and type each day's hours (**− day** removes the last one). The 8-hour split is per day.
+- **Night hours among these** adds night differential on those hours.
+- **Regular holiday not worked** takes a number of days, paid 8 hours each.
+- Leave these hours out of Regular hours and Night diff hours, or they count twice.
+- These are the standard DOLE rates. They have not yet been checked against Concentrix payslips, so compare your first payslip with a holiday or rest day on it.
 
-- iPhone (Safari): tap Share, then Add to Home Screen.
-- Android (Chrome): tap the menu, then Install app, or use the Install this app link in Pay settings.
+## PTO
 
-After the first visit, the app also opens offline. Offline availability depends on your browser's cache and storage settings.
+PTO hours are paid at your hourly rate. PTO days count in **Days worked**, because allowances are paid on them. Example: 10-day pay period with 2 PTO days = 64 regular hours, 16 PTO hours, 10 days worked.
 
-## Important
+## Import payslips
 
-The calculator provides estimates, not official payroll results. The deduction rules were built from limited historical payslip examples and might not match your employer's current payroll rules. Your official payslip and payroll department are the final references.
+On the Hours tab choose **Choose payslip PDFs**, check the screen, then Save. PDFs are read on your device, names and ID numbers are never read, and nothing is uploaded. Works with the Concentrix payslip layout only. A payslip with a 13th month line sets your 13th month and restarts the count for the next one.
 
-Read the [Terms and Conditions](terms.html), [Privacy Policy](privacy.html) and [Payroll Disclaimer](disclaimer.html).
+## What is deducted
+
+SSS 5% of that payday's gross, rounded to the nearest 500 (5,000 to 35,000), every payday. PhilHealth 2.5% of basic pay on the first payday of the month. Pag-IBIG 2% up to 200 a month (first payday of the month, the second pays the rest). Salary loan between its dates. Withholding tax is a rough yearly estimate. Rules are for 2026.
+
+## Install as an app
+
+Open the page on your phone, then use the browser menu and choose Add to Home Screen. After one visit it also opens offline; when you are online it loads the newest version.
+
+## Privacy
+
+No account, no tracking, nothing sent anywhere. Use **Reset all values** to clear what is saved on your device.
+
+## Files
+
+`index.html` (the whole calculator), `manifest.webmanifest`, `sw.js` (offline support), `icon-192.png`, `icon-512.png`. To update the site, upload new versions over these files.
+
+## For maintainers
+
+The whole calculator is one HTML file. All pay maths is in `pay(i)`, holiday and rest day rates are in `RATE`, and the file header lists where to change things.
