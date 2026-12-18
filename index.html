@@ -1,32 +1,14 @@
 <!doctype html>
 <!--
-  PAYDAY CALCULATOR. One self-contained file: no build step, no server. Estimates take-home pay for ONE payday at a time
-  (Philippine BPO payslip, every other Friday, 26 a year). An estimate, not payroll. Everything typed is saved in the
-  browser (localStorage) and never sent anywhere.
-
-  LAYOUT: CSS (tokens, layout, components), HTML (top bar, Hours, Pay, Settings), JS (state, dates, shift, pay maths, chart,
-  13th month, wiring, payslip import; pdf.js loads from cdnjs only when Import is used).
-  DESIGN: one state object S, and every input id is its key in S (id="reg" is S.reg). Typing writes S, then calc() redraws.
-  Per-payday inputs (hours) live in S.log by payday date; rates and allowances are global settings. Paydays are whole-number
-  indexes from one anchor date, worked out in UTC. The deduction rules were reverse-engineered from real payslips.
-  All pay maths is in pay(i): calc() draws it for the selected payday and the chart reads it for the others.
-
-  COMMON CHANGES
-    Colours ...... variables at the top of the style block (light, then two dark copies)
-    Start values . object D in the script
-    A pay rule ... pay(i); the yearly rates (SSS 5%, PhilHealth 2.5%, Pag-IBIG 2%) are constants inside it
-    Payday dates . Settings "Payday pattern starts", or anchor in D
-    New field .... 1. add its id to NUM  2. give it a value in D  3. add it to PF if it changes every payday
-                   4. add an HTML row with that id, then use S.id in pay(i)
-
-  KNOWN LIMITS
-    - Estimates only. Tested on 17 real payslips (Mar to Oct 2026): gross within about 1 peso; SSS exact on 14 of 17 and
-      25 pesos off on 3; PhilHealth 3 centavos off.
-    - A third payday in a month carries SSS only. Bonuses are lump sums (tax-free).
-    - Holiday and rest day hours use the standard DOLE rates in the RATE table (not yet checked against Concentrix payslips); hours past 8 in a day get 30% more; night differential is added on the hours you mark as night. Income tax is a rough yearly estimate.
-    - Rules are for 2026. Payslip import reads Concentrix's layout only; anything unrecognised shows as a gross mismatch on the check screen.
-
-  GitHub package only: manifest.webmanifest, sw.js and the icons make "Add to Home Screen" and offline use work.
+  PAYDAY CALCULATOR. One self-contained file, no build, no server. Estimates take-home for ONE payday at a time
+  (Philippine BPO, every other Friday). An estimate, not payroll. Data stays in the browser (localStorage).
+  DESIGN: one state object S, every input id is its key in S. Typing writes S, then calc() redraws.
+  Hours live in S.log by payday date, rates are global settings. All pay maths is pay(i): calc() draws it, the chart reads it.
+  CHANGES: colours = :root variables | start values = D | pay rules = pay(i) | holiday and rest day rates = RATE
+           new field = add its id to NUM, a value to D, its name to PF (if it changes each payday), an HTML row, then use S.id in pay(i).
+  LIMITS: estimates only (17 real payslips: gross within about 1 peso, SSS exact on 14 and 25 pesos off on 3). 2026 rules.
+          Holiday and rest day rates are standard DOLE, not yet checked against payslips. Payslip import reads Concentrix's layout only.
+  GitHub package only: manifest.webmanifest, sw.js, icons.
 -->
 <html lang="en">
 <head>
@@ -36,6 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3F6247">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>try{var t=localStorage.getItem("payday-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Inter:wght@400;600&display=swap">
 <style>
 /* ==================== 1. COLOUR AND SIZE TOKENS ====================
@@ -51,10 +34,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 [hidden]{display:none!important}
 svg{display:block}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.serif,h2,.big{font-family:Lora,Georgia,"Times New Roman",serif}
+h2,.big{font-family:Lora,Georgia,"Times New Roman",serif}
 h2{margin:0 0 4px;font-size:1.5rem;font-weight:600;line-height:1.2;letter-spacing:-.01em}
 .sub{margin:0 0 8px;color:var(--mute);font-size:.875rem}
 .who{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:var(--sel);color:var(--onsel);font-size:.75rem;font-weight:600;letter-spacing:.02em}.who.co{background:var(--sf2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.whr{display:flex;align-items:center;justify-content:space-between;max-width:var(--maxw);margin:0 auto 6px}.whr .who{margin:0}
+.ib{width:44px;height:44px;margin:-8px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:1.125rem;font-weight:700;display:inline-grid;place-items:center}
+dialog{width:min(92vw,520px);max-height:85vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.5)}
+.hw{padding:20px}.hw h2{font-size:1.25rem;margin:0 0 10px}.hw h2:focus{outline:none}.hw ol{margin:0 0 12px;padding-left:20px;line-height:1.5}.hw li{margin:0 0 8px}.hw p{margin:0 0 14px;font-size:.875rem;color:var(--mute)}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px}
 .pay{display:flex;align-items:center;gap:8px;max-width:var(--maxw);margin:0 auto}
 .chip{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:44px;font-size:.8125rem;color:var(--mute)}
@@ -160,14 +147,25 @@ body{padding-bottom:0}.tabs{display:none}
 <symbol id="ip" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="ih" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="is" viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="su" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="mo" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="ix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </defs></svg>
 <!-- TOP BAR: payday arrows and date. Stays on screen on every tab. The "Take-home" strip only shows on Hours and Settings, so you can see the effect of a change. -->
 <header class="top">
-<div class="who co">Co-workers' copy</div>
+<div class="whr"><div class="who co">Co-workers' copy</div><span><button type="button" class="ib" id="help" aria-label="How this calculator works">?</button><button type="button" class="ib" id="theme"></button></span></div>
 <div class="pay"><button type="button" id="pp" aria-label="Previous payday" title="Previous payday (left arrow key)"><svg width="20" height="20"><use href="#cl"/></svg></button><div class="chip" id="pdc" aria-live="polite"><b id="pdd"></b><span id="pds"></span></div><button type="button" id="pn" aria-label="Next payday" title="Next payday (right arrow key)"><svg width="20" height="20"><use href="#cr"/></svg></button><button type="button" id="gear" class="gear" aria-label="Pay settings" aria-expanded="false"><svg width="20" height="20"><use href="#is"/></svg></button></div>
 <div class="mini"><span>Take-home</span><b id="net3"></b></div>
 </header>
+<dialog id="how" aria-labelledby="hwt"><div class="hw"><h2 id="hwt" tabindex="-1" autofocus>How this calculator works</h2><ol>
+<li><b>Settings, once.</b> Open the Settings tab and enter your monthly basic pay, allowances and salary loan if you have one. Your hourly rate fills in by itself.</li>
+<li><b>Pick a payday.</b> Use the arrows at the top.</li>
+<li><b>Hours tab.</b> Type your regular, night and overtime hours, PTO hours and days worked. PTO days count as days worked.</li>
+<li><b>Holidays and rest days.</b> Type the hours you worked in the Holiday and rest day hours box. Tap + day for each extra day. Do not count those hours again in Regular hours.</li>
+<li><b>Pay tab.</b> See your earnings, deductions and take-home, the next paydays and your 13th month estimate.</li>
+<li><b>Payslips (optional).</b> On the Hours tab, choose payslip PDFs to fill the hours for you. The PDF stays on your device.</li></ol>
+<p>This is an estimate, your payslip is final. Nothing is sent anywhere: what you type is saved on this device only. Tap ? to see this again, and the moon or sun button to switch between dark and light mode.</p>
+<button type="button" id="hwok">Got it</button></div></dialog>
 <!-- MAIN: the two big panels. Hours (everything that changes each payday) and Pay (the result). -->
 <main class="wrap">
 <section class="panel" id="tab-hours"><h2>Hours</h2><p class="sub">For the payday shown above</p>
@@ -227,7 +225,6 @@ body{padding-bottom:0}.tabs{display:none}
 <div class="blk"><span class="t2" id="ctl">SSS, PhilHealth and Pag-IBIG on this payday<small>Follows the payslip pattern: SSS every payday, PhilHealth and Pag-IBIG on the first payday of the month, salary loan every payday.</small></span>
 <div class="seg" data-seg="cmode" role="group" aria-labelledby="ctl"><button type="button" data-v="auto">Payslip pattern</button><button type="button" data-v="none">None</button></div></div>
 <p class="note">Built from one Concentrix employee’s Jul–Oct 2026 payslips, so treat the results as an estimate. SSS is 5% of that payday’s gross rounded to the nearest ₱500, and the slips were sometimes ₱25 higher. PhilHealth (2.5% of basic) and Pag-IBIG (2% up to ₱200 a month) are taken on the first payday of the month; the first-payday amounts are worked out from your year-to-date totals, not seen directly. Allowances are prorated per day worked. Tax has been ₱0 so far. Your payslip is the final word.</p>
-<button class="txt" id="inst" type="button" hidden>Install this app</button>
 <button class="txt" id="reset" type="button">Reset all values</button>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -280,10 +277,9 @@ NUM.forEach(function(k){if($(k)!==document.activeElement)$(k).value=S[k]});$("an
 document.querySelectorAll(".seg").forEach(function(g){var k=g.getAttribute("data-seg");g.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-v")===S[k])})});
 }
 /* ==================== 4. THE PAY MATHS ====================
-   Earnings: hours x rate (night, OT), holiday and rest day hours at the RATE table, PTO, allowances (monthly amount x 12 / 261 x days worked), bonus.
-   SSS 5% of THIS payday's gross rounded to 500 (5,000 to 35,000), every payday. PhilHealth 2.5% of basic, first payday of the month.
-   Pag-IBIG 2% of gross on the first payday (200 a month cap), the second pays the rest. Salary loan between its start and end dates.
-   Tax is a yearly estimate. The 13th month is added last, so it never changes SSS, PhilHealth, Pag-IBIG or tax. */
+   Earnings: hours x rate, holiday and rest day hours at RATE, PTO, allowances (monthly amount x 12 / 261 x days paid), bonus.
+   SSS 5% of THIS payday's gross rounded to 500 (5,000 to 35,000). PhilHealth 2.5% of basic, first payday of the month.
+   Pag-IBIG 2% of gross on the first payday (200 a month cap), the second pays the rest. Tax is a yearly estimate. The 13th month is added last. */
 function calc(){
 m13();var r=pay(idx()),E=r.E,Dd=r.Dd,gross=r.gross,gt=r.gt,tded=r.tded,net=r.net,t13=r.t13,annual=r.annual;
 var mx=Math.max.apply(null,Dd.map(function(x){return x[1]}).concat([1]));var tr=function(a,neg){return a.map(function(x){return'<tr><th scope="row">'+x[0]+(neg?'<i class="bar" style="width:'+Math.round(x[1]/mx*100)+'%"></i>':"")+"</th><td>"+(neg?"−":"")+money(x[1])+"</td></tr>"}).join("")};
@@ -309,9 +305,8 @@ var BN=8,WIN=0,WOFF=0,PG=false;
 function isoOf(i){return dateOf(i).toISOString().slice(0,10)}
 function pkOf(i){var m=dateOf(i).getUTCMonth(),k=1,j;for(j=i-1;dateOf(j).getUTCMonth()===m;j--)k++;return k}
 function pick(i){var now=i===idx(),lg=S.log[isoOf(i)];return{v:now?S:(lg||S),oth:now?S.other:(lg?lg.other:0),oe:now?S.oe:(lg?lg.oe:0),bon:now?S.bon:(lg?(lg.bon||0):0)}}
-/* All pay maths for ONE payday i: its saved hours if it has them, otherwise the current ones. calc() draws the result for the
-   selected payday and the chart reads .net for the others. One-off fields (extra deduction) only count where entered.
-   shortcut: the 13th month counts fully tax-free (under the 90,000 limit); S.m13on is its pay-out date, set by importing that payslip. */
+/* All pay maths for ONE payday i: its saved hours if it has them, else the current ones. calc() draws it, the chart reads .net.
+   shortcut: the 13th month counts fully tax-free (under 90,000); S.m13on is its pay-out date, set by importing that payslip. */
 /* Standard DOLE rates for hours worked on these days, as % of the hourly rate; hours past 8 in one day get 30% more. Not yet checked against
    Concentrix payslips: none of the 17 had a rest day line. A regular holiday not worked is paid 8 hours at 100% (matches 3 payslips exactly). */
 var RATE={rd:130,rg:200,sp:130,rr:260,rs:150},HX=[["rd","Rest day"],["rg","Regular holiday"],["sp","Special holiday"],["rr","Rest day + regular holiday"],["rs","Rest day + special holiday"]];
@@ -323,7 +318,7 @@ $("hxrows").innerHTML=HX.map(function(t){var a=X[t[0]]||[],n=Math.max(1,a.length
 for(i=0;i<n;i++)b+='<input type="number" inputmode="decimal" step="any" placeholder="hrs" data-t="'+t[0]+'" data-i="'+i+'" value="'+(a[i]>0?a[i]:"")+'" aria-label="'+t[1]+', day '+(i+1)+' hours worked">';
 return '<div class="row"><label>'+t[1]+'<small>'+RATE[t[0]]+"% first 8 hrs, "+r2(RATE[t[0]]*1.3)+'% after</small></label><div class="hxd">'+b+(n>1?'<button type="button" data-sub="'+t[0]+'" aria-label="Remove the last day of '+t[1].toLowerCase()+'">− day</button>':"")+'<button type="button" data-add="'+t[0]+'" aria-label="Add another day of '+t[1].toLowerCase()+'">+ day</button></div></div>'}).join("")}
 function pay(i){var p=pick(i),v=p.v,rate=S.rate,k=pkOf(i),d=isoOf(i),ndp=v.ndp||S.ndp,X=v.hx||{},L=[],has=false;
-HX.forEach(function(t){var f=0,e=0;(X[t[0]]||[]).forEach(function(h){h=+h||0;if(h>0){f+=Math.min(h,8);e+=Math.max(0,h-8)}});if(f+e>0)has=true;L.push([t[1]+", first 8 hrs at "+RATE[t[0]]+"%, "+f+" hrs",f*rate*RATE[t[0]]/100],[t[1]+", past 8 hrs at "+r2(RATE[t[0]]*1.3)+"%, "+e+" hrs",e*rate*RATE[t[0]]*1.3/100])});
+HX.forEach(function(t){var f=0,e=0;(X[t[0]]||[]).forEach(function(h){h=+h||0;if(h>0){f+=Math.min(h,8);e+=Math.max(0,h-8)}});if(f+e>0)has=true;L.push([t[1]+", first 8 hrs at "+RATE[t[0]]+"%, "+r2(f)+" hrs",f*rate*RATE[t[0]]/100],[t[1]+", past 8 hrs at "+r2(RATE[t[0]]*1.3)+"%, "+r2(e)+" hrs",e*rate*RATE[t[0]]*1.3/100])});
 var xn=v.xn||0,hu=v.hu||0,old=!has&&!hu,rd=old?v.rdot||0:0,rx=old?v.rdotx||0:0;
 var E=[["Regular pay, "+v.reg+" hrs",v.reg*rate],["Night differential "+ndp+"%, "+v.night+" hrs",v.night*rate*ndp/100],["Overtime at "+S.otm+"%, "+v.ot+" hrs",v.ot*rate*S.otm/100],["RDOT from payslip at "+RATE.rd+"%, "+rd+" hrs",rd*rate*RATE.rd/100],["RDOT from payslip past 8 hrs at "+r2(RATE.rd*1.3)+"%, "+rx+" hrs",rx*rate*RATE.rd*1.3/100],L[0],L[1],L[2],L[3],L[4],L[5],L[6],L[7],L[8],L[9],["Night differential on these hours, "+ndp+"%, "+xn+" hrs",xn*rate*ndp/100],["Regular holiday not worked, "+hu+" days",hu*8*rate],["PTO, "+v.pto+" hrs",v.pto*rate],["Complexity allowance, "+v.days+" days",S.comp*12/261*v.days],["Rice allowance, "+v.days+" days",S.rice*12/261*v.days],["Holiday pay from payslip",old?p.oe:0],["Bonus or incentive",p.bon]].map(function(x){return[x[0],r2(x[1])]}).filter(function(x){return x[1]!==0});
 var gross=r2(E.reduce(function(a,x){return a+x[1]},0)),on=S.cmode!=="none"&&gross>0,pagM=Math.min(S.basic,10000)*.02;
@@ -378,10 +373,9 @@ if(k==="night")S.shift="cu";
 paint();save();calc();
 }
 /* ==================== 6b. 13TH MONTH PAY ====================
-   Total BASIC pay (regular + paid leave hours) in the cycle / 12; tax-free up to 90,000 with other bonuses.
-   Basic so far = saved paydays (S.log) + S.ytdb; paydays left are projected from saved hours or the last 4 saved.
+   Basic pay (regular + PTO hours) in the cycle / 12, tax-free up to 90,000. Basic so far = saved paydays + S.ytdb; paydays left are projected.
    Importing a payslip with a 13th month line restarts the count on the next payday (26 paydays).
-   shortcut: counted by pay-out date and a payday only counts once saved; a company that counts by work period may differ, check HR's figure. */
+   shortcut: counted by pay-out date and a payday only counts once saved; check HR's figure. */
 function m13(){
 var t=new Date(),pi=Math.floor((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-anchorMs())/W),yr=t.getFullYear(),i,n=0,rest=0,first=pi+1,last=pi,sv=0,sc=0,sil=0,bs=0,lg,hs=[],unsaved=false;
 var po=S.m13act>0?gridIdx(S.m13on):null,inw=po!==null&&po<=pi?function(i){return i>po&&i<=po+26}:function(i){return dateOf(i).getUTCFullYear()===yr};
@@ -414,6 +408,18 @@ paint();save();calc()})})});
 
 $("hxrows").addEventListener("input",function(e){var t=e.target.getAttribute("data-t");if(!t)return;var o=JSON.parse(JSON.stringify(S.hx||{})),a=o[t]||[],i=+e.target.getAttribute("data-i");while(a.length<i)a.push(0);a[i]=parseFloat(e.target.value)||0;o[t]=a;S.hx=o;save();calc()});
 $("hxrows").addEventListener("click",function(e){var u=e.target.getAttribute("data-sub");if(u){var o=JSON.parse(JSON.stringify(S.hx||{})),a=(o[u]||[]).slice(0,Math.max(1,(o[u]||[]).length,HXX[u]||0)-1);if(a.some(function(x){return x>0}))o[u]=a;else delete o[u];HXX[u]=Math.max(1,a.length,Math.max(1,(S.hx[u]||[]).length,HXX[u]||0)-1);S.hx=o;HXK="";save();calc();return}var t=e.target.getAttribute("data-add");if(!t)return;HXX[t]=Math.max(1,(S.hx[t]||[]).length,HXX[t]||0)+1;HXK="";hxDraw();var s=$("hxrows").querySelectorAll('[data-t="'+t+'"]');s[s.length-1].focus()});
+/* How-it-works pop-up (opens on the first visit, ? reopens it) and the light/dark button (the choice is remembered; with no choice it follows the phone). */
+(function(){var d=$("how"),R=document.documentElement,th=$("theme"),mq=matchMedia("(prefers-color-scheme:dark)");
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function show(){d.showModal?d.showModal():d.setAttribute("open","");d.scrollTop=0}
+function shut(){d.close?d.close():d.removeAttribute("open");put("payday-howto","1")}
+function dark(){return R.dataset.theme?R.dataset.theme==="dark":mq.matches}
+function tp(){var k=dark(),m=document.querySelector("meta[name=theme-color]");th.setAttribute("aria-label",k?"Switch to light mode":"Switch to dark mode");th.innerHTML='<svg width="22" height="22" aria-hidden="true"><use href="#'+(k?"su":"mo")+'"/></svg>';if(m)m.content=getComputedStyle(R).getPropertyValue("--bg").trim()}
+th.addEventListener("click",function(){var n=dark()?"light":"dark";R.dataset.theme=n;put("payday-theme",n);tp()});
+if(mq.addEventListener)mq.addEventListener("change",tp);
+$("help").addEventListener("click",show);$("hwok").addEventListener("click",shut);
+d.addEventListener("click",function(e){if(e.target===d)shut()});d.addEventListener("close",function(){put("payday-howto","1")});
+tp();try{if(!localStorage.getItem("payday-howto"))show()}catch(e){}})();
 $("reset").addEventListener("click",function(){S=Object.assign({},D);S.log={};sel=null;showPay();paint();save();calc()});
 S.log=S.log||{};if(S.shift==="n3"&&!S.st2){S.st="03:00";S.en="12:00"}S.st2=1;if(S.shift!=="cu")S.shift="auto";
 load();showPay();
@@ -433,11 +439,9 @@ document.body.classList.add("boot");setTimeout(function(){document.body.classLis
 
 paint();calc();
 /* ==================== 9. PAYSLIP IMPORT ====================
-   Turns payslip PDFs into the per-payday record the Hours tab saves (S.log, keyed by pay-out date). slipText() reads the PDF with
-   pdf.js, parseSlip() is a pure function (text in, record out), impDraw() shows a check screen; nothing is saved until Save.
-   Names and ID numbers are never read. basic pay -> reg, leave -> pto, night differential -> night, Total Overtime -> ot, holiday -> oe,
-   non-taxable earnings minus rice and 13th month -> bon, other deductions minus loans -> other.
-   Check: the record is priced with this calculator's formula and a gross gap over 2 pesos is flagged. */
+   Turns payslip PDFs into the per-payday record the Hours tab saves (S.log, keyed by pay-out date): slipText() reads the PDF with pdf.js,
+   parseSlip() is pure (text in, record out), impDraw() is the check screen; nothing is saved until Save. Names and ID numbers are never read.
+   The record is priced with this calculator's formula and a gross gap over 2 pesos is flagged. */
 var PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/",IMP=[];
 var MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
 function nm(s){return parseFloat(String(s).replace(/,/g,""))}
