@@ -475,10 +475,11 @@ if(days===null){days=10;w.push("No allowance line found, so days worked is set t
 days=Math.max(0,Math.min(14,days));
 var ndp=ndH>0&&rt?Math.round(ndA/(ndH*rt)*20)*5:(key>="2026-09-11"?15:10);if(!(ndp>0))ndp=key>="2026-09-11"?15:10;
 var p13=one("13TH MONTH PAY\\s+"+N)||0,bon=B!==null?Math.max(0,r2(B-(rice||0)-p13)):0,other=Ed!==null?Math.max(0,r2(Ed-loan)):0;
-var TB=t;var rdH=sumIn(TB,"REST DAY\\s+"+H+"\\s+"+A,1),rdA=sumIn(TB,"REST DAY\\s+"+H+"\\s+"+A,2),rdnH=sumIn(TB,"REST DAY \\+ NIGHT\\s+"+H+"\\s+"+A+"\\s+DIFFERENTIAL",1),rdnA=sumIn(TB,"REST DAY \\+ NIGHT\\s+"+H+"\\s+"+A+"\\s+DIFFERENTIAL",2);
-var rec={reg:r2(reg),night:r2(ndH+ndAdj),ot:r2(ot),rdot:r2(rdH),rdotAmt:0,rdnH:r2(rdnH),pto:r2(pto),other:other,oe:r2(oe),days:days,shift:"cu",ndp:ndp,bon:bon};
+/* "HOLIDAY + REST DAY" lines are inside Total Holiday (oe), so they are hidden from the plain REST DAY search and rest day hours are only taken when there is no Total Holiday. */
+var TB=t.replace(/HOLIDAY \+ REST DAY/g,"HOLIDAY+RD");var rdH=sumIn(TB,"REST DAY\\s+"+H+"\\s+"+A,1),rdA=sumIn(TB,"REST DAY\\s+"+H+"\\s+"+A,2),rdnH=sumIn(TB,"REST DAY \\+ NIGHT\\s+"+H+"\\s+"+A+"\\s+DIFFERENTIAL",1),rdnA=sumIn(TB,"REST DAY \\+ NIGHT\\s+"+H+"\\s+"+A+"\\s+DIFFERENTIAL",2);
+var rec={reg:r2(reg),night:r2(ndH+ndAdj),ot:r2(ot),rdot:r2(oe>0?0:rdH),rdotAmt:0,rdnH:r2(rdnH),pto:r2(pto),other:other,oe:r2(oe),days:days,shift:"cu",ndp:ndp,bon:bon};
 var otMoney=sum("Total Overtime\\s+"+H+"\\s+"+A,2)||(ot*cx.rate*cx.otm/100);
-var calcGross=r2(rec.reg*cx.rate+rec.night*cx.rate*rec.ndp/100+otMoney+rec.pto*cx.rate+(cx.comp+cx.rice)*12/261*rec.days+rec.oe+rec.bon);
+var calcGross=r2(rec.reg*cx.rate+rec.night*cx.rate*rec.ndp/100+otMoney+rec.pto*cx.rate+(cx.comp+cx.rice)*12/261*rec.days+rec.rdot*cx.rate*RATE.rd/100+rec.oe+rec.bon);
 if(Math.abs(calcGross+p13-G)>2)w.push("Imported hours add up to \u20b1"+f2(calcGross)+" but the payslip gross is \u20b1"+f2(G)+". Something on it was not recognised, so check the numbers");
 if(rt&&Math.abs(rt-cx.rate)>.011)w.push("Payslip hourly rate \u20b1"+f2(rt)+" is not the rate in Settings (\u20b1"+f2(cx.rate)+")");
 return{key:key,per:per,rec:rec,g:G,net:NET,rate:rt,calcGross:calcGross,loan:loan,m13:p13,warn:w};
