@@ -42,6 +42,8 @@ h2{margin:0 0 4px;font-size:1.5rem;font-weight:600;line-height:1.2;letter-spacin
 .ib{width:44px;height:44px;margin:-8px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);font-size:1.125rem;font-weight:700;display:inline-grid;place-items:center}
 dialog{width:min(92vw,520px);max-height:85vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.5)}
 .hw{padding:20px}.hw h2{font-size:1.25rem;margin:0 0 10px}.hw h2:focus{outline:none}.hw ol{margin:0 0 12px;padding-left:20px;line-height:1.5}.hw li{margin:0 0 8px}.hw p{margin:0 0 14px;font-size:.875rem;color:var(--mute)}
+.hw h3{font-size:1rem;margin:14px 0 4px}.hw ul{margin:0 0 12px;padding-left:20px;line-height:1.5;font-size:.875rem}.hw.lg p,.hw.lg ul{color:var(--ink);font-size:.9375rem;line-height:1.5;margin:0 0 8px}.hw.lg ul{padding-left:20px}
+.legal{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 12px;padding:8px 16px 20px;font-size:.8125rem;color:var(--mute)}.lk{background:none;border:0;padding:0 4px;min-height:44px;color:var(--mute);font:inherit;text-decoration:underline}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px}
 .pay{display:flex;align-items:center;gap:8px;max-width:var(--maxw);margin:0 auto}
 .chip{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:44px;font-size:.8125rem;color:var(--mute)}
@@ -166,6 +168,23 @@ body{padding-bottom:0}.tabs{display:none}
 <li><b>Payslips (optional).</b> On the Hours tab, choose payslip PDFs to fill the hours for you. The PDF stays on your device.</li></ol>
 <p>This is an estimate, your payslip is final. Nothing is sent anywhere: what you type is saved on this device only. Tap ? to see this again, and the moon or sun button to switch between dark and light mode.</p>
 <button type="button" id="hwok">Got it</button></div></dialog>
+<dialog id="terms" data-legal aria-labelledby="ttt"><div class="hw lg"><h2 id="ttt" tabindex="-1" autofocus>Terms and conditions</h2><p><i>Last updated: December 2026</i></p>
+<h3>1. What this is</h3><p>A free calculator that estimates your take-home pay. By using it you agree to these terms. If you do not agree, please do not use it.</p>
+<h3>2. Estimates only</h3><p>The results are estimates. They are not payroll, tax, legal or financial advice. Your payslip and your employer's payroll are always the final word. The numbers can be wrong or out of date: the rules are for 2026, and some holiday and rest day rates are standard rates that have not been checked against every payslip.</p>
+<h3>3. No warranty, no liability</h3><p>The calculator is provided "as is", with no promise that it is accurate, complete or always available. As far as the law allows, the person who made it is not responsible for any loss or decision that comes from using it.</p>
+<h3>4. Not official</h3><p>This is an independent tool. It is not made, checked or endorsed by Concentrix, SSS, PhilHealth, Pag-IBIG, the BIR or any other company or agency.</p>
+<h3>5. Your information</h3><p>You are responsible for what you type or import. Only import your own payslips. The privacy policy explains how information is handled.</p>
+<h3>6. Changes</h3><p>The calculator and these terms can change or stop at any time. If you keep using it after a change, you accept the new terms.</p>
+<button type="button" data-close>Close</button></div></dialog>
+<dialog id="privacy" data-legal aria-labelledby="pvt"><div class="hw lg"><h2 id="pvt" tabindex="-1" autofocus>Privacy policy</h2><p><i>Last updated: December 2026</i></p>
+<h3>The short version</h3><p>This calculator has no accounts and no server of its own. Nothing you type is sent to the person who made it.</p>
+<h3>What stays on your device</h3><p>Your pay settings, hours and imported payslip amounts are saved in your browser's local storage, on your own phone or computer. You can erase them at any time with Reset all values in Settings, or by clearing your browser data.</p>
+<h3>Payslip PDFs</h3><p>When you import a payslip, the PDF is read on your device and is not uploaded anywhere. The calculator takes hours and amounts only. It does not keep names or ID numbers.</p>
+<h3>Other services the page uses</h3><ul><li>The page is hosted by a hosting service (such as GitHub Pages), which may log your visit, for example your IP address, under its own privacy policy.</li><li>The fonts load from Google Fonts, so Google can see your IP address and browser details when the page opens.</li><li>The first time you import a payslip, the PDF reader (pdf.js) loads from cdnjs.cloudflare.com, so Cloudflare can see your IP address at that moment.</li></ul><p>The calculator itself has no ads, no analytics and no tracking.</p>
+<h3>Sharing</h3><p>The person who made this tool does not receive, store or share your data, because it never leaves your device.</p>
+<h3>Your choices</h3><p>You can stop using the calculator and delete your data at any time. On a shared phone or computer, reset the values when you are done.</p>
+<h3>Changes</h3><p>If this policy changes, the date above will change.</p>
+<button type="button" data-close>Close</button></div></dialog>
 <!-- MAIN: the two big panels. Hours (everything that changes each payday) and Pay (the result). -->
 <main class="wrap">
 <section class="panel" id="tab-hours"><h2>Hours</h2><p class="sub">For the payday shown above</p>
@@ -229,6 +248,7 @@ body{padding-bottom:0}.tabs{display:none}
 </aside>
 <div class="scrim" id="scrim"></div>
 <!-- BOTTOM TAB BAR: phones only. Each button just sets body[data-tab] in the script. -->
+<footer class="legal"><button type="button" class="lk" data-open="terms">Terms and conditions</button><button type="button" class="lk" data-open="privacy">Privacy policy</button></footer>
 <nav class="tabs" aria-label="Sections"><button type="button" data-t="pay"><svg width="24" height="24" aria-hidden="true"><use href="#ip"/></svg>Pay</button><button type="button" data-t="hours"><svg width="24" height="24" aria-hidden="true"><use href="#ih"/></svg>Hours</button><button type="button" data-t="set"><svg width="24" height="24" aria-hidden="true"><use href="#is"/></svg>Settings</button></nav>
 <!-- THE SCRIPT: sections are numbered 1 to 8 in the comments. Read them in order. -->
 <script>
@@ -422,6 +442,8 @@ if(mq.addEventListener)mq.addEventListener("change",tp);
 $("help").addEventListener("click",show);$("hwok").addEventListener("click",shut);
 d.addEventListener("click",function(e){if(e.target===d)shut()});d.addEventListener("close",function(){put("payday-howto","1")});
 tp();try{if(!localStorage.getItem("payday-howto"))show()}catch(e){}})();
+document.querySelectorAll("[data-open]").forEach(function(b){b.addEventListener("click",function(){var x=$(b.getAttribute("data-open"));x.showModal?x.showModal():x.setAttribute("open","");x.scrollTop=0})});
+document.querySelectorAll("dialog[data-legal]").forEach(function(x){x.addEventListener("click",function(e){if(e.target===x||e.target.hasAttribute("data-close")){x.close?x.close():x.removeAttribute("open")}})});
 $("reset").addEventListener("click",function(){S=Object.assign({},D);S.log={};sel=null;showPay();paint();save();calc()});
 S.log=S.log||{};if(S.shift==="n3"&&!S.st2){S.st="03:00";S.en="12:00"}S.st2=1;if(S.shift!=="cu")S.shift="auto";
 load();showPay();
