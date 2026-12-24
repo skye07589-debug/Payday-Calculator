@@ -44,6 +44,8 @@ dialog{width:min(92vw,520px);max-height:85vh;padding:0;border:1px solid var(--li
 .hw{padding:20px}.hw h2{font-size:1.25rem;margin:0 0 10px}.hw h2:focus{outline:none}.hw ol{margin:0 0 12px;padding-left:20px;line-height:1.5}.hw li{margin:0 0 8px}.hw p{margin:0 0 14px;font-size:.875rem;color:var(--mute)}
 .hw h3{font-size:1rem;margin:14px 0 4px}.hw ul{margin:0 0 12px;padding-left:20px;line-height:1.5;font-size:.875rem}.hw.lg p,.hw.lg ul{color:var(--ink);font-size:.9375rem;line-height:1.5;margin:0 0 8px}.hw.lg ul{padding-left:20px}
 .legal{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 12px;padding:8px 16px 20px;font-size:.8125rem;color:var(--mute)}.lk{background:none;border:0;padding:0 4px;min-height:44px;color:var(--mute);font:inherit;text-decoration:underline}
+.conv{margin:0 0 14px;padding:0 14px;border:1px solid var(--line);border-radius:12px}.conv summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.cv{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:0 0 14px}.cv label{display:grid;gap:4px;font-size:.875rem}.cv input{width:100%;box-sizing:border-box}.cvr{grid-column:1/-1;display:flex;align-items:center;gap:8px}.cvr b{font-size:1.375rem;font-family:Lora,Georgia,serif}.cvr button{margin-left:auto;padding:0 16px}.cv small{grid-column:1/-1;color:var(--mute)}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 8px}
 .pay{display:flex;align-items:center;gap:8px;max-width:var(--maxw);margin:0 auto}
 .chip{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:44px;font-size:.8125rem;color:var(--mute)}
@@ -188,6 +190,8 @@ body{padding-bottom:0}.tabs{display:none}
 <!-- MAIN: the two big panels. Hours (everything that changes each payday) and Pay (the result). -->
 <main class="wrap">
 <section class="panel" id="tab-hours"><h2>Hours</h2><p class="sub">For the payday shown above</p>
+<details class="conv"><summary>Hours to decimal converter</summary><div class="cv"><label for="cvh">Hours<input id="cvh" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label><label for="cvm">Minutes<input id="cvm" type="number" inputmode="numeric" min="0" step="1" placeholder="0"></label>
+<div class="cvr"><b id="cvo">0.00</b><span>hours</span><button type="button" id="cvc">Copy</button></div><small id="cvx">Payslips use decimals: 11 h 20 min is 11.33. Type the result into any hours box.</small></div></details>
 <div class="g2"><label for="st">Shift starts<input id="st" type="time"></label><label for="en">Shift ends<input id="en" type="time"></label></div>
 <div class="row f"><label for="br">Unpaid break (hours)</label><input id="br" type="number" inputmode="decimal" step="any"></div>
 <p class="hint" id="shsum"></p>
@@ -444,6 +448,13 @@ d.addEventListener("click",function(e){if(e.target===d)shut()});d.addEventListen
 tp();try{if(!localStorage.getItem("payday-howto"))show()}catch(e){}})();
 document.querySelectorAll("[data-open]").forEach(function(b){b.addEventListener("click",function(){var x=$(b.getAttribute("data-open"));x.showModal?x.showModal():x.setAttribute("open","");x.scrollTop=0})});
 document.querySelectorAll("dialog[data-legal]").forEach(function(x){x.addEventListener("click",function(e){if(e.target===x||e.target.hasAttribute("data-close")){x.close?x.close():x.removeAttribute("open")}})});
+/* Hours to decimal converter: hours + minutes / 60. The copy button gives 4 decimals, which is how the payslip prices it. */
+(function(){var h=$("cvh"),m=$("cvm"),o=$("cvo"),x=$("cvx"),c=$("cvc"),note=x.textContent;
+function v(){return(parseFloat(h.value)||0)+(parseFloat(m.value)||0)/60}
+function u(){var d=v(),a=Math.round(d*100)/100,e=Math.round(d*10000)/10000;o.textContent=a.toFixed(2);x.textContent=a!==e?"Exact value "+e+". Type the exact value for the closest match to your payslip.":note}
+h.addEventListener("input",u);m.addEventListener("input",u);
+c.addEventListener("click",function(){var t=String(Math.round(v()*10000)/10000),k=function(s){c.textContent=s;setTimeout(function(){c.textContent="Copy"},1500)};
+try{navigator.clipboard.writeText(t).then(function(){k("Copied")},function(){k("Copy failed")})}catch(e){k("Copy failed")}})})();
 $("reset").addEventListener("click",function(){S=Object.assign({},D);S.log={};sel=null;showPay();paint();save();calc()});
 S.log=S.log||{};if(S.shift==="n3"&&!S.st2){S.st="03:00";S.en="12:00"}S.st2=1;if(S.shift!=="cu")S.shift="auto";
 load();showPay();
